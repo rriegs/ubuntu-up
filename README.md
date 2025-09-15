@@ -7,6 +7,7 @@ Scripts and configurations to booststrap Ubuntu installations.
 ```bash
 # run from the internet:
 bash <(curl -fsSL https://raw.githubusercontent.com/rriegs/ubuntu-up/main/init.sh)
+bash <(wget -qO- https://raw.githubusercontent.com/rriegs/ubuntu-up/main/init.sh)
 
 # or, run from the cloned repo:
 # git clone https://github.com/rriegs/ubuntu-up.git ~/.ubuntu-up

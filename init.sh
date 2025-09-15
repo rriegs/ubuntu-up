@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Safe to run via:
 #   bash <(curl -fsSL https://raw.githubusercontent.com/rriegs/ubuntu-up/main/bootstrap.sh)
+#   bash <(wget -qO- https://raw.githubusercontent.com/rriegs/ubuntu-up/main/bootstrap.sh)
 set -euo pipefail
 
 # ── Config ────────────────────────────────────────────────────────────────────
@@ -17,7 +18,7 @@ VSCODE_GPG="/usr/share/keyrings/packages.microsoft.gpg"
 VSCODE_LIST="/etc/apt/sources.list.d/vscode.list"
 
 # Steam (Valve)
-STEAM_KEY_URL="https://repo.steampowered.com/steam/archive/ubuntu/steam.gpg"
+STEAM_KEY_URL="https://repo.steampowered.com/steam/archive/stable/steam.gpg"
 STEAM_REPO_URI="https://repo.steampowered.com/steam/"
 STEAM_GPG="/usr/share/keyrings/steam.gpg"
 STEAM_LIST="/etc/apt/sources.list.d/steam.list"

@@ -21,7 +21,7 @@ VSCODE_LIST="/etc/apt/sources.list.d/vscode.list"
 STEAM_KEY_URL="https://repo.steampowered.com/steam/archive/stable/steam.gpg"
 STEAM_REPO_URI="https://repo.steampowered.com/steam/"
 STEAM_GPG="/usr/share/keyrings/steam.gpg"
-STEAM_LIST="/etc/apt/sources.list.d/steam.list"
+STEAM_LIST="/etc/apt/sources.list.d/steam-stable.list"
 
 # ── Desired packages ──────────────────────────────────────────────────────────
 APT_PKGS=(aptitude code steam nautilus-dropbox)

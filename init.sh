@@ -14,7 +14,7 @@ CHECKOUT_DIR="$HOME/.ubuntu-up"
 # VS Code (Microsoft)
 VSCODE_KEY_URL="https://packages.microsoft.com/keys/microsoft.asc"
 VSCODE_REPO_URI="https://packages.microsoft.com/repos/code"
-VSCODE_GPG="/usr/share/keyrings/packages.microsoft.gpg"
+VSCODE_GPG="/usr/share/keyrings/microsoft.gpg"
 VSCODE_LIST="/etc/apt/sources.list.d/vscode.list"
 
 # Steam (Valve)
@@ -24,7 +24,7 @@ STEAM_GPG="/usr/share/keyrings/steam.gpg"
 STEAM_LIST="/etc/apt/sources.list.d/steam-stable.list"
 
 # ── Desired packages ──────────────────────────────────────────────────────────
-APT_PKGS=(aptitude code steam nautilus-dropbox)
+APT_PKGS=(aptitude code steam nautilus-dropbox emacs)
 SNAP_PKGS=(pied discord)
 
 # ── Dotfiles ──────────────────────────────────────────────────────────────────

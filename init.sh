@@ -114,6 +114,30 @@ snap_install_all() {
   done
 }
 
+setup_swapfile() {
+  # Provision a predictable 16 GiB swap file (binary units) at /swap.img.
+  local target_gib=16
+  local swapfile="/swap.img"
+
+  say "Configuring ${target_gib} GiB swap at ${swapfile}…"
+  sudo swapoff "$swapfile" 2>/dev/null || true
+  sudo rm -f "$swapfile"
+
+  if ! sudo fallocate -l "${target_gib}GiB" "$swapfile"; then
+    sudo dd if=/dev/zero of="$swapfile" bs=1M count=$((target_gib*1024)) status=progress
+  fi
+
+  sudo chmod 600 "$swapfile"
+  sudo mkswap "$swapfile"
+  sudo swapon "$swapfile"
+
+  if ! grep -qE '^\s*/swap\.img\s+none\s+swap\s' /etc/fstab; then
+    echo "/swap.img none swap sw 0 0" | sudo tee -a /etc/fstab >/dev/null
+  fi
+
+  sudo swapon --show
+}
+
 load_gnome_dconf() {
   local dfile="$CHECKOUT_DIR/gnome.dconf"
   if [[ -f "$dfile" ]]; then
@@ -179,6 +203,7 @@ main() {
   clone_repo
   apt_install_all
   snap_install_all
+  setup_swapfile
   load_gnome_dconf
   symlink_dotfiles
   say "All done. 🧰 Fresh Ubuntu is ready to roll."

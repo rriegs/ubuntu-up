@@ -31,6 +31,35 @@ terminal=['<Super>space']
 [org/gnome/shell]
 favorite-apps=['org.gnome.Nautilus.desktop', 'firefox_firefox.desktop', 'discord_discord.desktop', 'steam.desktop', 'obsidian_obsidian.desktop', 'emacsclient.desktop', 'code.desktop']
 
+[org/gnome/shell/extensions/astra-monitor]
+processor-header-icon=false
+processor-header-percentage=false
+processor-header-graph=true
+processor-header-bars=false
+memory-header-icon=false
+memory-header-percentage=false
+memory-header-value=false
+memory-header-graph=true
+memory-header-bars=false
+storage-header-icon=false
+storage-header-percentage=false
+storage-header-graph=true
+storage-header-bars=false
+storage-header-io-bars=false
+network-header-icon=false
+network-header-bars=false
+network-header-graph=true
+# GPU stats known to cause periodic micro-stutter on NVIDIA (astra-monitor#211);
+# left off by default, toggle gpu-header-show in the extension's Preferences.
+gpu-header-show=false
+gpu-header-icon=false
+gpu-header-activity-percentage=false
+gpu-header-activity-graph=true
+gpu-header-activity-bar=false
+gpu-header-memory-percentage=false
+gpu-header-memory-graph=true
+gpu-header-memory-bar=false
+
 [org/gnome/shell/extensions/dash-to-dock]
 dock-fixed=false
 

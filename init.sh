@@ -25,6 +25,14 @@ VSCODE_LIST="/etc/apt/sources.list.d/vscode.list"
 APT_PKGS=(aptitude code steam nautilus-dropbox emacs)
 SNAP_PKGS=(pied discord "obsidian --classic")
 
+# ── GNOME Shell extensions ──────────────────────────────────────────────────
+# uuid:extensions.gnome.org-pk pairs, installed headlessly via the EGO API
+# (no browser / GNOME Shell integration add-on needed).
+GNOME_EXTENSIONS=(
+  "monitor@astraext.github.io:6682"  # Astra Monitor: CPU/RAM/disk/net/GPU in the top bar
+)
+EXTENSIONS_NEED_RELOGIN=()  # uuids that couldn't activate live; filled in by gnome_install_all
+
 # ── Dotfiles ──────────────────────────────────────────────────────────────────
 SYMLINK_DIRS=(.emacs.d/site-lisp)
 
@@ -138,6 +146,56 @@ setup_swapfile() {
   sudo swapon --show
 }
 
+gnome_install_all() {
+  if ! command -v gnome-extensions >/dev/null 2>&1; then
+    warn "gnome-extensions not found (no GNOME Shell?); skipping extension installs…"
+    return 0
+  fi
+
+  say "Installing GNOME Shell extensions…"
+  local shell_ver
+  shell_ver=$(gnome-shell --version | grep -oP '\d+' | head -1)
+
+  for entry in "${GNOME_EXTENSIONS[@]}"; do
+    local uuid="${entry%%:*}"
+    local pk="${entry##*:}"
+
+    if ! gnome-extensions list 2>/dev/null | grep -qx "$uuid"; then
+      local info download_url tmp
+      info=$(curl -fsSL "https://extensions.gnome.org/extension-info/?pk=${pk}&shell_version=${shell_ver}")
+      download_url=$(printf '%s' "$info" | grep -oP '"download_url":\s*"\K[^"]+')
+      if [[ -z "$download_url" ]]; then
+        warn "No release of $uuid found for shell $shell_ver; skipping…"
+        continue
+      fi
+      tmp=$(mktemp --suffix=.zip)
+      curl -fsSL "https://extensions.gnome.org${download_url}" -o "$tmp"
+      gnome-extensions install --force "$tmp"
+      rm -f "$tmp"
+      say "Installed: $uuid"
+    fi
+
+    # Best-effort live activation; Wayland can't hot-reload the shell to
+    # pick up a brand-new extension mid-session, so track failures to flag
+    # at the end rather than silently swallowing them.
+    if ! gnome-extensions enable "$uuid" 2>/dev/null; then
+      EXTENSIONS_NEED_RELOGIN+=("$uuid")
+    fi
+
+    # The dconf write below is the actual source of truth: GNOME Shell reads
+    # enabled-extensions at its own startup scan, so this alone guarantees
+    # the extension activates on the next login regardless of whether the
+    # live enable above took effect.
+    local current
+    current=$(dconf read /org/gnome/shell/enabled-extensions 2>/dev/null)
+    if [[ -z "$current" || "$current" == "@as []" ]]; then
+      dconf write /org/gnome/shell/enabled-extensions "['$uuid']"
+    elif [[ "$current" != *"'$uuid'"* ]]; then
+      dconf write /org/gnome/shell/enabled-extensions "${current%]}, '$uuid']"
+    fi
+  done
+}
+
 load_gnome_dconf() {
   local dfile="$CHECKOUT_DIR/gnome.dconf"
   if [[ -f "$dfile" ]]; then
@@ -196,6 +254,10 @@ Post-run notes:
   • Steam: first run completes runtime bits; i386 arch already enabled.
   • Re-run this script any time after you add config to the repo.
 EOF
+
+  if [[ ${#EXTENSIONS_NEED_RELOGIN[@]} -gt 0 ]]; then
+    warn "Log out/in to activate: ${EXTENSIONS_NEED_RELOGIN[*]} (Wayland can't hot-reload the shell)."
+  fi
 }
 
 main() {
@@ -204,6 +266,7 @@ main() {
   apt_install_all
   snap_install_all
   setup_swapfile
+  gnome_install_all
   load_gnome_dconf
   symlink_dotfiles
   say "All done. 🧰 Fresh Ubuntu is ready to roll."

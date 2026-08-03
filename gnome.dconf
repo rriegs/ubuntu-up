@@ -29,7 +29,7 @@ night-light-enabled=true
 terminal=['<Super>space']
 
 [org/gnome/shell]
-favorite-apps=['org.gnome.Nautilus.desktop', 'firefox_firefox.desktop', 'discord_discord.desktop', 'steam.desktop', 'emacsclient.desktop', 'code.desktop', 'org.gnome.Terminal.desktop']
+favorite-apps=['org.gnome.Nautilus.desktop', 'firefox_firefox.desktop', 'discord_discord.desktop', 'steam.desktop', 'obsidian_obsidian.desktop', 'emacsclient.desktop', 'code.desktop']
 
 [org/gnome/shell/extensions/dash-to-dock]
 dock-fixed=false

@@ -23,7 +23,7 @@ VSCODE_LIST="/etc/apt/sources.list.d/vscode.list"
 
 # ── Desired packages ──────────────────────────────────────────────────────────
 APT_PKGS=(aptitude code steam nautilus-dropbox emacs)
-SNAP_PKGS=(pied discord)
+SNAP_PKGS=(pied discord "obsidian --classic")
 
 # ── Dotfiles ──────────────────────────────────────────────────────────────────
 SYMLINK_DIRS=(.emacs.d/site-lisp)

@@ -16,7 +16,8 @@ bash <(wget -qO- https://raw.githubusercontent.com/rriegs/ubuntu-up/main/init.sh
 
 ## What it does
 
-- Adds VS Code and Steam APT repos/keys.
+- Adds the VS Code APT repo/key (idempotent — re-enables it if a release upgrade disabled it, rather than re-bootstrapping over the package-managed sources file).
+- Enables the i386 architecture for Steam, which ships natively via Ubuntu's `multiverse` component as of 26.04 (no third-party repo needed).
 - Installs a small set of APT and Snap packages (see `init.sh` arrays).
 - Loads `~/.ubuntu-up/gnome.dconf` into dconf if present.
 - Symlinks files from `~/.ubuntu-up/dotfiles/` into `$HOME`.

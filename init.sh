@@ -11,17 +11,15 @@ REPO_HTTPS="https://github.com/$GITHUB_REPO.git"
 CHECKOUT_DIR="$HOME/.ubuntu-up"
 
 # ── Repo constants ────────────────────────────────────────────────────────────
-# VS Code (Microsoft)
+# VS Code (Microsoft) — the `code` package itself drops a self-managed
+# deb822 vscode.sources on first install, so no manual repo setup needed.
 VSCODE_KEY_URL="https://packages.microsoft.com/keys/microsoft.asc"
 VSCODE_REPO_URI="https://packages.microsoft.com/repos/code"
 VSCODE_GPG="/usr/share/keyrings/microsoft.gpg"
 VSCODE_LIST="/etc/apt/sources.list.d/vscode.list"
 
-# Steam (Valve)
-STEAM_KEY_URL="https://repo.steampowered.com/steam/archive/stable/steam.gpg"
-STEAM_REPO_URI="https://repo.steampowered.com/steam/"
-STEAM_GPG="/usr/share/keyrings/steam.gpg"
-STEAM_LIST="/etc/apt/sources.list.d/steam-stable.list"
+# Steam now ships natively via Ubuntu's multiverse component (steam →
+# steam-installer); no Valve repo/keyring required as of 26.04.
 
 # ── Desired packages ──────────────────────────────────────────────────────────
 APT_PKGS=(aptitude code steam nautilus-dropbox emacs)
@@ -63,6 +61,16 @@ clone_repo() {
 }
 
 setup_vscode_repo() {
+  # The `code` package's postinst manages its own deb822 vscode.sources file
+  # once installed; do not clobber it with a legacy .list on repeat runs.
+  # (A release upgrade can leave it disabled — re-enable rather than re-bootstrap.)
+  local sources_file="/etc/apt/sources.list.d/vscode.sources"
+  if [[ -f "$sources_file" ]]; then
+    say "VS Code repo already package-managed ($sources_file); ensuring it's enabled…"
+    sudo sed -i 's/^Enabled: no$/Enabled: yes/' "$sources_file"
+    return 0
+  fi
+
   say "Configuring official VS Code APT repository…"
   sudo install -m 0755 -d /usr/share/keyrings
   curl -fsSL "$VSCODE_KEY_URL" | gpg --dearmor | sudo tee "$VSCODE_GPG" >/dev/null
@@ -71,20 +79,12 @@ setup_vscode_repo() {
     | sudo tee "$VSCODE_LIST" >/dev/null
 }
 
-setup_steam_repo() {
-  say "Configuring official Steam APT repository…"
-  sudo dpkg --add-architecture i386 || true
-  sudo install -m 0755 -d /usr/share/keyrings
-  curl -fsSL "$STEAM_KEY_URL" | gpg --dearmor | sudo tee "$STEAM_GPG" >/dev/null
-  sudo chmod 0644 "$STEAM_GPG"
-  echo "deb [arch=amd64,i386 signed-by=${STEAM_GPG}] ${STEAM_REPO_URI} stable steam" \
-    | sudo tee "$STEAM_LIST" >/dev/null
-}
-
 apt_install_all() {
   # Repo setup lives here so ordering is enforced before the install.
   setup_vscode_repo
-  setup_steam_repo
+  # Steam ships natively via multiverse (steam → steam-installer) as of
+  # 26.04; only the i386 arch needs enabling for the 32-bit runtime.
+  sudo dpkg --add-architecture i386 || true
 
   say "APT refresh & installing packages…"
   sudo apt-get update -o=Dpkg::Use-Pty=0

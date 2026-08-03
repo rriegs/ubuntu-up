@@ -269,6 +269,7 @@ main() {
   gnome_install_all
   load_gnome_dconf
   symlink_dotfiles
+  post_notes
   say "All done. 🧰 Fresh Ubuntu is ready to roll."
 }
 

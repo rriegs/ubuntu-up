@@ -42,8 +42,8 @@ fi
 
 # ── Steps ─────────────────────────────────────────────────────────────────────
 ensure_tools() {
-  say "Ensuring core tools (curl, git, gpg, apt transport/certs)…"
-  local core_pkgs=(curl git gnupg apt-transport-https ca-certificates)
+  say "Ensuring core tools (curl, git, gpg, certs)…"
+  local core_pkgs=(curl git gnupg ca-certificates)
   sudo apt-get update -o=Dpkg::Use-Pty=0
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y "${core_pkgs[@]}"
 }

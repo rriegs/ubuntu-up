@@ -25,6 +25,12 @@ VSCODE_LIST="/etc/apt/sources.list.d/vscode.list"
 APT_PKGS=(aptitude code steam nautilus-dropbox emacs ibus-m17n)
 SNAP_PKGS=(pied discord "obsidian --classic")
 
+# name|check-command|install-url|shell — pipe-delimited since URLs contain colons.
+CURL_INSTALLERS=(
+  "Claude Code|claude|https://claude.ai/install.sh|bash"
+  "Ollama|ollama|https://ollama.com/install.sh|sh"
+)
+
 # ── GNOME Shell extensions ──────────────────────────────────────────────────
 # uuid:extensions.gnome.org-pk pairs, installed headlessly via the EGO API
 # (no browser / GNOME Shell integration add-on needed).
@@ -119,6 +125,18 @@ snap_install_all() {
     "discord:audio-record :audio-record"
   do
     sudo snap connect $pair || true
+  done
+}
+
+curl_install_all() {
+  local entry name check url shell
+  for entry in "${CURL_INSTALLERS[@]}"; do
+    IFS='|' read -r name check url shell <<< "$entry"
+    if command -v "$check" >/dev/null 2>&1; then
+      continue
+    fi
+    say "Installing $name…"
+    curl -fsSL "$url" | "$shell"
   done
 }
 
@@ -281,6 +299,7 @@ main() {
   clone_repo
   apt_install_all
   snap_install_all
+  curl_install_all
   setup_swapfile
   gnome_install_all
   setup_input_methods

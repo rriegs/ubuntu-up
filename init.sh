@@ -22,7 +22,7 @@ VSCODE_LIST="/etc/apt/sources.list.d/vscode.list"
 # steam-installer); no Valve repo/keyring required as of 26.04.
 
 # ── Desired packages ──────────────────────────────────────────────────────────
-APT_PKGS=(aptitude code steam nautilus-dropbox emacs)
+APT_PKGS=(aptitude code steam nautilus-dropbox emacs ibus-m17n)
 SNAP_PKGS=(pied discord "obsidian --classic")
 
 # ── GNOME Shell extensions ──────────────────────────────────────────────────
@@ -196,6 +196,20 @@ gnome_install_all() {
   done
 }
 
+setup_input_methods() {
+  if ! command -v ibus-daemon >/dev/null 2>&1; then
+    warn "ibus-daemon not found; skipping input method reload…"
+    return 0
+  fi
+
+  # ibus-m17n generates its engine list at runtime by scanning
+  # /usr/share/m17n/; a running ibus-daemon won't see math-latex (or any
+  # m17n engine) until told to reload — no logout required, unlike
+  # GNOME Shell extensions.
+  say "Reloading IBus to pick up m17n engines…"
+  ibus restart || true
+}
+
 load_gnome_dconf() {
   local dfile="$CHECKOUT_DIR/gnome.dconf"
   if [[ -f "$dfile" ]]; then
@@ -252,6 +266,8 @@ Post-run notes:
       (this script symlinks them to $HOME; Emacs: whole site-lisp directory symlinked)
   • Dropbox: launch once to let it fetch its proprietary daemon.
   • Steam: first run completes runtime bits; i386 arch already enabled.
+  • New IBus input sources (e.g. math-latex) may need a log out/in to
+      appear in the input-source switcher, same as Shell extensions.
   • Re-run this script any time after you add config to the repo.
 EOF
 
@@ -267,6 +283,7 @@ main() {
   snap_install_all
   setup_swapfile
   gnome_install_all
+  setup_input_methods
   load_gnome_dconf
   symlink_dotfiles
   post_notes

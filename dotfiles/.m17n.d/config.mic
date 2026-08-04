@@ -1,0 +1,7 @@
+;; m17n ships a global fallback-input-method default of "lsymbol, unicode",
+;; which hijacks bare "/" (lsymbol's starter key, opening a symbol browser)
+;; and Ctrl+U (unicode's codepoint-entry starter) underneath *any* active
+;; m17n input method, regardless of script. See Debian bug #799666.
+((input-method t nil global)
+ (variable
+  (fallback-input-method nil "")))

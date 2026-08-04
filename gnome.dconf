@@ -2,7 +2,8 @@
 automatic-timezone=true
 
 [org/gnome/desktop/input-sources]
-xkb-options=['caps:super']
+sources=[('xkb', 'us'), ('ibus', 'm17n:t:math-latex')]
+xkb-options=['caps:super', 'compose:ralt']
 
 [org/gnome/desktop/interface]
 clock-format='12h'

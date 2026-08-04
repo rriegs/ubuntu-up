@@ -62,15 +62,32 @@ ensure_tools() {
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y "${core_pkgs[@]}"
 }
 
+github_ssh_works() {
+  # GitHub's SSH auth test always exits 1, success or failure — matching
+  # the greeting is the only reliable signal. BatchMode disables prompts
+  # (host-key confirmation, passphrases) so this fails fast, never hangs.
+  ssh -T git@github.com -o BatchMode=yes -o ConnectTimeout=5 2>&1 \
+    | grep -q "successfully authenticated"
+}
+
 clone_repo() {
   say "Cloning/updating repo → $CHECKOUT_DIR…"
   if [[ -d "$CHECKOUT_DIR/.git" ]]; then
+    if [[ "$(git -C "$CHECKOUT_DIR" remote get-url origin)" != "$REPO_SSH" ]] \
+        && github_ssh_works; then
+      say "Working SSH credentials found; switching remote to SSH…"
+      git -C "$CHECKOUT_DIR" remote set-url origin "$REPO_SSH"
+    fi
     git -C "$CHECKOUT_DIR" fetch --all --prune
     git -C "$CHECKOUT_DIR" pull --ff-only || true
   else
     mkdir -p "$CHECKOUT_DIR"
-    compgen -G "$HOME/.ssh/id_*" >/dev/null 2>&1 && ssh-add || true
-    git clone "$REPO_SSH" "$CHECKOUT_DIR" || git clone "$REPO_HTTPS" "$CHECKOUT_DIR"
+    local repo_url="$REPO_HTTPS"
+    if github_ssh_works; then
+      say "Working SSH credentials found; cloning via SSH…"
+      repo_url="$REPO_SSH"
+    fi
+    git clone "$repo_url" "$CHECKOUT_DIR"
   fi
 }
 

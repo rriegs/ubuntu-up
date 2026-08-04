@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Safe to run via:
-#   bash <(curl -fsSL https://raw.githubusercontent.com/rriegs/ubuntu-up/main/bootstrap.sh)
-#   bash <(wget -qO- https://raw.githubusercontent.com/rriegs/ubuntu-up/main/bootstrap.sh)
+#   bash <(curl -fsSL https://raw.githubusercontent.com/rriegs/ubuntu-up/main/init.sh)
+#   bash <(wget -qO- https://raw.githubusercontent.com/rriegs/ubuntu-up/main/init.sh)
 set -euo pipefail
 
 # ── Config ────────────────────────────────────────────────────────────────────

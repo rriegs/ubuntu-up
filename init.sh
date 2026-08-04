@@ -74,6 +74,63 @@ clone_repo() {
   fi
 }
 
+symlink_dotfiles() {
+  say "Symlinking dotfiles from repo…"
+  local dfdir="$CHECKOUT_DIR/dotfiles"
+  if [[ ! -d "$dfdir" ]]; then
+    warn "No dotfiles directory yet. Create $dfdir and re-run."
+    return 0
+  fi
+
+  # Special case for directories that should be symlinked wholesale.
+  for dir in "${SYMLINK_DIRS[@]}"; do
+    if [[ -e "$dfdir/$dir" && ! -e "$HOME/$dir" ]]; then
+      mkdir -p "$(dirname "$HOME/$dir")"
+      ln -s "$dfdir/$dir" "$HOME/$dir"
+    fi
+  done
+
+  while IFS= read -r -d '' file; do
+    local rel="${file#$dfdir/}"
+    local dest="$HOME/$rel"
+    mkdir -p "$(dirname "$dest")"
+
+    if [[ "$(readlink -f "$file")" = "$(readlink -f "$dest")" ]]; then
+      continue
+    elif [[ -e "$dest" && ! -L "$dest" ]]; then
+      say "Backing up existing $dest → $dest.bak.$(date +%s)"
+      mv "$dest" "$dest.bak.$(date +%s)"
+    fi
+
+    ln -sf "$file" "$dest"
+    say "Linked: $dest → $file"
+  done < <(find "$dfdir" -type f -print0)
+}
+
+setup_swapfile() {
+  # Provision a predictable 16 GiB swap file (binary units) at /swap.img.
+  local target_gib=16
+  local swapfile="/swap.img"
+
+  say "Configuring ${target_gib} GiB swap at ${swapfile}…"
+  sudo swapoff "$swapfile" 2>/dev/null || true
+  sudo rm -f "$swapfile"
+
+  if ! sudo fallocate -l "${target_gib}GiB" "$swapfile"; then
+    sudo dd if=/dev/zero of="$swapfile" bs=1M count=$((target_gib*1024)) status=progress
+  fi
+
+  sudo chmod 600 "$swapfile"
+  sudo mkswap "$swapfile"
+  sudo swapon "$swapfile"
+
+  if ! grep -qE '^\s*/swap\.img\s+none\s+swap\s' /etc/fstab; then
+    echo "/swap.img none swap sw 0 0" | sudo tee -a /etc/fstab >/dev/null
+  fi
+
+  sudo swapon --show
+}
+
 setup_vscode_repo() {
   # The `code` package's postinst manages its own deb822 vscode.sources file
   # once installed; do not clobber it with a legacy .list on repeat runs.
@@ -138,30 +195,6 @@ curl_install_all() {
     say "Installing $name…"
     curl -fsSL "$url" | "$shell"
   done
-}
-
-setup_swapfile() {
-  # Provision a predictable 16 GiB swap file (binary units) at /swap.img.
-  local target_gib=16
-  local swapfile="/swap.img"
-
-  say "Configuring ${target_gib} GiB swap at ${swapfile}…"
-  sudo swapoff "$swapfile" 2>/dev/null || true
-  sudo rm -f "$swapfile"
-
-  if ! sudo fallocate -l "${target_gib}GiB" "$swapfile"; then
-    sudo dd if=/dev/zero of="$swapfile" bs=1M count=$((target_gib*1024)) status=progress
-  fi
-
-  sudo chmod 600 "$swapfile"
-  sudo mkswap "$swapfile"
-  sudo swapon "$swapfile"
-
-  if ! grep -qE '^\s*/swap\.img\s+none\s+swap\s' /etc/fstab; then
-    echo "/swap.img none swap sw 0 0" | sudo tee -a /etc/fstab >/dev/null
-  fi
-
-  sudo swapon --show
 }
 
 gnome_install_all() {
@@ -239,39 +272,6 @@ load_gnome_dconf() {
   fi
 }
 
-symlink_dotfiles() {
-  say "Symlinking dotfiles from repo…"
-  local dfdir="$CHECKOUT_DIR/dotfiles"
-  if [[ ! -d "$dfdir" ]]; then
-    warn "No dotfiles directory yet. Create $dfdir and re-run."
-    return 0
-  fi
-
-  # Special case for directories that should be symlinked wholesale.
-  for dir in "${SYMLINK_DIRS[@]}"; do
-    if [[ -e "$dfdir/$dir" && ! -e "$HOME/$dir" ]]; then
-      mkdir -p "$(dirname "$HOME/$dir")"
-      ln -s "$dfdir/$dir" "$HOME/$dir"
-    fi
-  done
-
-  while IFS= read -r -d '' file; do
-    local rel="${file#$dfdir/}"
-    local dest="$HOME/$rel"
-    mkdir -p "$(dirname "$dest")"
-
-    if [[ "$(readlink -f "$file")" = "$(readlink -f "$dest")" ]]; then
-      continue
-    elif [[ -e "$dest" && ! -L "$dest" ]]; then
-      say "Backing up existing $dest → $dest.bak.$(date +%s)"
-      mv "$dest" "$dest.bak.$(date +%s)"
-    fi
-
-    ln -sf "$file" "$dest"
-    say "Linked: $dest → $file"
-  done < <(find "$dfdir" -type f -print0)
-}
-
 post_notes() {
   cat <<'EOF'
 
@@ -297,14 +297,14 @@ EOF
 main() {
   ensure_tools
   clone_repo
+  symlink_dotfiles
+  setup_swapfile
   apt_install_all
   snap_install_all
   curl_install_all
-  setup_swapfile
   gnome_install_all
   setup_input_methods
   load_gnome_dconf
-  symlink_dotfiles
   post_notes
   say "All done. 🧰 Fresh Ubuntu is ready to roll."
 }

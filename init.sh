@@ -66,17 +66,24 @@ github_ssh_works() {
   # GitHub's SSH auth test always exits 1, success or failure — matching
   # the greeting is the only reliable signal. BatchMode disables prompts
   # (host-key confirmation, passphrases) so this fails fast, never hangs.
-  ssh -T git@github.com -o BatchMode=yes -o ConnectTimeout=5 2>&1 \
-    | grep -q "successfully authenticated"
+  # Capture output separately from the check: under pipefail, piping
+  # straight into grep would let ssh's always-nonzero exit poison the
+  # pipeline status even when grep matches.
+  local output
+  output=$(ssh -T git@github.com -o BatchMode=yes -o ConnectTimeout=5 2>&1) || true
+  [[ "$output" == *"successfully authenticated"* ]]
 }
 
 clone_repo() {
   say "Cloning/updating repo → $CHECKOUT_DIR…"
   if [[ -d "$CHECKOUT_DIR/.git" ]]; then
-    if [[ "$(git -C "$CHECKOUT_DIR" remote get-url origin)" != "$REPO_SSH" ]] \
-        && github_ssh_works; then
-      say "Working SSH credentials found; switching remote to SSH…"
-      git -C "$CHECKOUT_DIR" remote set-url origin "$REPO_SSH"
+    if [[ "$(git -C "$CHECKOUT_DIR" remote get-url origin)" != "$REPO_SSH" ]]; then
+      if github_ssh_works; then
+        say "Working SSH credentials found; switching remote to SSH…"
+        git -C "$CHECKOUT_DIR" remote set-url origin "$REPO_SSH"
+      else
+        warn "No working SSH credentials found; leaving remote on HTTPS."
+      fi
     fi
     git -C "$CHECKOUT_DIR" fetch --all --prune
     git -C "$CHECKOUT_DIR" pull --ff-only || true
@@ -86,6 +93,8 @@ clone_repo() {
     if github_ssh_works; then
       say "Working SSH credentials found; cloning via SSH…"
       repo_url="$REPO_SSH"
+    else
+      warn "No working SSH credentials found; cloning via HTTPS."
     fi
     git clone "$repo_url" "$CHECKOUT_DIR"
   fi
